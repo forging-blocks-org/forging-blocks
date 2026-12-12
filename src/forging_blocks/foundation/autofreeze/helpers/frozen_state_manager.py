@@ -72,6 +72,57 @@ class FrozenStateManager:
     _frozen_attrs_fallback: dict[_RefKey, tuple[str, set[str]]] = {}
 
     @classmethod
+    def is_internal_attribute(cls, name: str) -> bool:
+        """Return whether *name* stores internal freeze state."""
+        return name in INTERNAL_STATE_ATTRIBUTES
+
+    @classmethod
+    def get_state(cls, instance: object) -> FrozenStateConfig:
+        """Return the current frozen-state snapshot for *instance*."""
+        is_frozen = cls._read_is_frozen(instance)
+        frozen_attrs = cls._read_frozen_attrs(instance)
+        frozen = frozenset(frozen_attrs) if frozen_attrs is not None else None
+        return FrozenStateConfig(is_full_freeze=is_frozen, frozen_attrs=frozen)
+
+    @classmethod
+    def mark_as_decorated(cls, init_method: object) -> None:
+        """Tag *init_method* so that ``is_decorated`` returns ``True``."""
+        object.__setattr__(init_method, AUTO_FREEZE_MARKER, True)
+
+    @classmethod
+    def is_decorated(cls, init_method: object) -> bool:
+        """Return ``True`` when *init_method* was already wrapped by auto_freeze."""
+        return hasattr(init_method, AUTO_FREEZE_MARKER)
+
+    @classmethod
+    def increment_init_depth(cls, instance: object) -> None:
+        """Increment the init-depth counter for *instance*."""
+        cls._write_init_depth(instance, cls._read_init_depth(instance) + 1)
+
+    @classmethod
+    def decrement_init_depth(cls, instance: object) -> int:
+        """Decrement the init-depth counter and return the new depth.
+
+        When depth reaches zero the entry is erased from state.
+        """
+        new_depth = cls._read_init_depth(instance) - 1
+        if new_depth <= 0:
+            cls._erase_init_depth(instance)
+        else:
+            cls._write_init_depth(instance, new_depth)
+        return new_depth
+
+    @classmethod
+    def apply_full_freeze(cls, instance: object) -> None:
+        """Mark *instance* as fully frozen (all attributes immutable)."""
+        cls._write_is_frozen(instance, True)
+
+    @classmethod
+    def apply_selective_freeze(cls, instance: object, attrs: Sequence[str]) -> None:
+        """Mark only the given *attrs* as frozen on *instance*."""
+        cls._write_frozen_attrs(instance, set(attrs))
+
+    @classmethod
     def _fallback_key(cls, instance: object) -> _RefKey:
         """Return the stable ``id(instance)`` key used in all tracking dicts.
 
@@ -192,54 +243,3 @@ class FrozenStateManager:
                 cls._qualname_of(instance),
                 attrs,
             )
-
-    @classmethod
-    def is_internal_attribute(cls, name: str) -> bool:
-        """Return whether *name* stores internal freeze state."""
-        return name in INTERNAL_STATE_ATTRIBUTES
-
-    @classmethod
-    def get_state(cls, instance: object) -> FrozenStateConfig:
-        """Return the current frozen-state snapshot for *instance*."""
-        is_frozen = cls._read_is_frozen(instance)
-        frozen_attrs = cls._read_frozen_attrs(instance)
-        frozen = frozenset(frozen_attrs) if frozen_attrs is not None else None
-        return FrozenStateConfig(is_full_freeze=is_frozen, frozen_attrs=frozen)
-
-    @classmethod
-    def mark_as_decorated(cls, init_method: object) -> None:
-        """Tag *init_method* so that ``is_decorated`` returns ``True``."""
-        object.__setattr__(init_method, AUTO_FREEZE_MARKER, True)
-
-    @classmethod
-    def is_decorated(cls, init_method: object) -> bool:
-        """Return ``True`` when *init_method* was already wrapped by auto_freeze."""
-        return hasattr(init_method, AUTO_FREEZE_MARKER)
-
-    @classmethod
-    def increment_init_depth(cls, instance: object) -> None:
-        """Increment the init-depth counter for *instance*."""
-        cls._write_init_depth(instance, cls._read_init_depth(instance) + 1)
-
-    @classmethod
-    def decrement_init_depth(cls, instance: object) -> int:
-        """Decrement the init-depth counter and return the new depth.
-
-        When depth reaches zero the entry is erased from state.
-        """
-        new_depth = cls._read_init_depth(instance) - 1
-        if new_depth <= 0:
-            cls._erase_init_depth(instance)
-        else:
-            cls._write_init_depth(instance, new_depth)
-        return new_depth
-
-    @classmethod
-    def apply_full_freeze(cls, instance: object) -> None:
-        """Mark *instance* as fully frozen (all attributes immutable)."""
-        cls._write_is_frozen(instance, True)
-
-    @classmethod
-    def apply_selective_freeze(cls, instance: object, attrs: Sequence[str]) -> None:
-        """Mark only the given *attrs* as frozen on *instance*."""
-        cls._write_frozen_attrs(instance, set(attrs))
