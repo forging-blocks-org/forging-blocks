@@ -34,6 +34,21 @@ class RangeValidator(ValidationRule):
         self._minimum_value = minimum_value
         self._maximum_value = maximum_value
 
+    def validate(self, value: Any) -> list[RuleViolationError]:
+        """Validate that the given value is a number within the configured range."""
+        type_error = self._check_type(value)
+        if type_error is not None:
+            return [type_error]
+
+        errors: list[RuleViolationError] = []
+        minimum_error = self._check_minimum(value)
+        if minimum_error is not None:
+            errors.append(minimum_error)
+        maximum_error = self._check_maximum(value)
+        if maximum_error is not None:
+            errors.append(maximum_error)
+        return errors
+
     def _check_type(self, value: Any) -> RuleViolationError | None:
         if not isinstance(value, (int, float)):
             return RuleViolatedError(
@@ -57,18 +72,3 @@ class RangeValidator(ValidationRule):
                 ErrorMetadata(context={"field": self._field, "code": "maximum_value"}),
             )
         return None
-
-    def validate(self, value: Any) -> list[RuleViolationError]:
-        """Validate that the given value is a number within the configured range."""
-        type_error = self._check_type(value)
-        if type_error is not None:
-            return [type_error]
-
-        errors: list[RuleViolationError] = []
-        minimum_error = self._check_minimum(value)
-        if minimum_error is not None:
-            errors.append(minimum_error)
-        maximum_error = self._check_maximum(value)
-        if maximum_error is not None:
-            errors.append(maximum_error)
-        return errors
