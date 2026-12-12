@@ -14,12 +14,12 @@ class PatchedMessage(Protocol):
     with a type-safe cast boundary.
     """
 
+    @property
+    def payload_fields(self) -> dict[str, object]: ...
+
     @classmethod
     def from_payload_fields(
         cls,
         data: dict[str, object],
         metadata: MessageMetadata,
     ) -> Self: ...
-
-    @property
-    def payload_fields(self) -> dict[str, object]: ...
