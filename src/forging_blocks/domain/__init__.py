@@ -30,6 +30,20 @@ if TYPE_CHECKING:
     from .aggregate_root.aggregate_root import AggregateRoot
     from .aggregate_root.aggregate_version import AggregateVersion
 
+
+def __getattr__(name: str):
+    if name == "AggregateRoot":
+        from .aggregate_root.aggregate_root import AggregateRoot
+
+        return AggregateRoot
+    if name == "AggregateVersion":
+        from .aggregate_root.aggregate_version import AggregateVersion
+
+        return AggregateVersion
+    msg = f"module {__name__!r} has no attribute {name!r}"
+    raise AttributeError(msg)
+
+
 __all__ = [
     "AggregateRoot",
     "AggregateVersion",
@@ -56,16 +70,3 @@ __all__ = [
     "Specification",
     "ValueObject",
 ]
-
-
-def __getattr__(name: str):
-    if name == "AggregateRoot":
-        from .aggregate_root.aggregate_root import AggregateRoot
-
-        return AggregateRoot
-    if name == "AggregateVersion":
-        from .aggregate_root.aggregate_version import AggregateVersion
-
-        return AggregateVersion
-    msg = f"module {__name__!r} has no attribute {name!r}"
-    raise AttributeError(msg)
