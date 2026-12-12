@@ -34,30 +34,6 @@ class HashableConverter:
     """
 
     @classmethod
-    def _convert_sequence(
-        cls,
-        value: tuple[object, ...] | list[object],
-        field_name: str | None,
-    ) -> tuple[Hashable, ...]:
-        return tuple(cls.convert(v, field_name=field_name) for v in value)
-
-    @classmethod
-    def _convert_set(
-        cls,
-        value: frozenset[object] | set[object],
-        field_name: str | None,
-    ) -> frozenset[Hashable]:
-        return frozenset(cls.convert(v, field_name=field_name) for v in value)
-
-    @classmethod
-    def _convert_dict(
-        cls,
-        value: dict[object, object],
-        field_name: str | None,
-    ) -> frozenset[tuple[object, Hashable]]:
-        return frozenset((k, cls.convert(v, field_name=field_name)) for k, v in value.items())
-
-    @classmethod
     def convert(cls, value: object, field_name: str | None = None) -> Hashable:
         """Convert *value* to a hashable equivalent.
 
@@ -84,3 +60,27 @@ class HashableConverter:
         if isinstance(value, Hashable):
             return value
         raise NonHashableValueError(type(value).__name__, field_name=field_name)
+
+    @classmethod
+    def _convert_sequence(
+        cls,
+        value: tuple[object, ...] | list[object],
+        field_name: str | None,
+    ) -> tuple[Hashable, ...]:
+        return tuple(cls.convert(v, field_name=field_name) for v in value)
+
+    @classmethod
+    def _convert_set(
+        cls,
+        value: frozenset[object] | set[object],
+        field_name: str | None,
+    ) -> frozenset[Hashable]:
+        return frozenset(cls.convert(v, field_name=field_name) for v in value)
+
+    @classmethod
+    def _convert_dict(
+        cls,
+        value: dict[object, object],
+        field_name: str | None,
+    ) -> frozenset[tuple[object, Hashable]]:
+        return frozenset((k, cls.convert(v, field_name=field_name)) for k, v in value.items())
