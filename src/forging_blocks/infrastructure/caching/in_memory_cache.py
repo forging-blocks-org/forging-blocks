@@ -22,23 +22,6 @@ class InMemoryCache[KeyType, ValueType](CachePort[KeyType, ValueType]):
     def __init__(self) -> None:
         self._store: dict[KeyType, tuple[ValueType, float | None]] = {}
 
-    def _get_entry(self, key: KeyType) -> tuple[ValueType, float | None] | None:
-        """Retrieve a cache entry, clearing it if expired.
-
-        Returns:
-            The ``(value, expire_at)`` tuple or ``None`` if the key is
-            absent or the entry has expired.
-
-        """
-        entry = self._store.get(key)
-        if entry is None:
-            return None
-        _, expire_at = entry
-        if self._is_expired(expire_at):
-            del self._store[key]
-            return None
-        return entry
-
     async def get(self, key: KeyType) -> ValueType | None:
         """Retrieve a value from the cache.
 
@@ -70,6 +53,23 @@ class InMemoryCache[KeyType, ValueType](CachePort[KeyType, ValueType]):
     async def clear(self) -> None:
         """Remove all entries from the cache."""
         self._store.clear()
+
+    def _get_entry(self, key: KeyType) -> tuple[ValueType, float | None] | None:
+        """Retrieve a cache entry, clearing it if expired.
+
+        Returns:
+            The ``(value, expire_at)`` tuple or ``None`` if the key is
+            absent or the entry has expired.
+
+        """
+        entry = self._store.get(key)
+        if entry is None:
+            return None
+        _, expire_at = entry
+        if self._is_expired(expire_at):
+            del self._store[key]
+            return None
+        return entry
 
     @classmethod
     def _is_expired(cls, expire_at: float | None) -> bool:
