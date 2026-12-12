@@ -98,6 +98,44 @@ class PresentationAdapter[RawRequest, UseCaseInput, UseCaseOutput, RawResponse]:
         self._unwrap_use_case_result = unwrap_use_case_result
         self._status_mapper = ErrorStatusCodeMapper()
 
+    async def handle(self, raw_request: RawRequest) -> RawResponse:
+        """Process *raw_request* through the full lifecycle.
+
+        Handles both ``Result.Err`` (when *unwrap_use_case_result* is
+        ``True``) and raised exceptions so callers may choose their
+        preferred error style.
+
+        Request-adapter failures are treated as transport-level input
+        errors (status 400). Application errors are mapped through
+        ``ErrorStatusCodeMapper``.
+
+        Args:
+            raw_request: The transport-level request.
+
+        Returns:
+            A transport-level response (success or error, depending
+            on the outcome).
+
+        Raises:
+            Exception: When *error_presenter* is ``None`` and a use
+                case raises, or a ``Result.Err`` is encountered
+                without an error presenter, the original exception
+                (or a ``RuntimeError`` for non-exception errors)
+                propagates.
+
+        """
+        try:
+            use_case_input = self._adapt_request(raw_request)
+        except Exception as exc:
+            return self._handle_request_adaptation_error(exc)
+
+        try:
+            use_case_output = await self._execute_use_case(use_case_input)
+        except Exception as exc:
+            return self._handle_execution_error(exc)
+
+        return self._handle_use_case_output(use_case_output)
+
     def _adapt_request(self, raw_request: RawRequest) -> UseCaseInput:
         return self._request_adapter.adapt(raw_request)
 
@@ -148,41 +186,3 @@ class PresentationAdapter[RawRequest, UseCaseInput, UseCaseOutput, RawResponse]:
         if self._should_unwrap_result(output):
             return self._handle_result_output(cast("Result[UseCaseOutput, object]", output))
         return self._response_adapter.adapt(cast(UseCaseOutput, output))
-
-    async def handle(self, raw_request: RawRequest) -> RawResponse:
-        """Process *raw_request* through the full lifecycle.
-
-        Handles both ``Result.Err`` (when *unwrap_use_case_result* is
-        ``True``) and raised exceptions so callers may choose their
-        preferred error style.
-
-        Request-adapter failures are treated as transport-level input
-        errors (status 400). Application errors are mapped through
-        ``ErrorStatusCodeMapper``.
-
-        Args:
-            raw_request: The transport-level request.
-
-        Returns:
-            A transport-level response (success or error, depending
-            on the outcome).
-
-        Raises:
-            Exception: When *error_presenter* is ``None`` and a use
-                case raises, or a ``Result.Err`` is encountered
-                without an error presenter, the original exception
-                (or a ``RuntimeError`` for non-exception errors)
-                propagates.
-
-        """
-        try:
-            use_case_input = self._adapt_request(raw_request)
-        except Exception as exc:
-            return self._handle_request_adaptation_error(exc)
-
-        try:
-            use_case_output = await self._execute_use_case(use_case_input)
-        except Exception as exc:
-            return self._handle_execution_error(exc)
-
-        return self._handle_use_case_output(use_case_output)

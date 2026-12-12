@@ -81,31 +81,6 @@ class AggregateRoot[TId: Hashable, EventPayloadType](Entity[TId], metaclass=Fina
         """Return queued events that represent aggregate state changes."""
         return self._uncommitted_events.copy()
 
-    @classmethod
-    def reconstitute(
-        cls,
-        aggregate_id: TId,
-        events: Sequence[Event[EventPayloadType]],
-    ) -> Self:
-        """Reconstitute an aggregate from a sequence of stored events.
-
-        Creates a new aggregate instance identified by *aggregate_id* and
-        replays each event via `replay` to restore its state. The
-        caller is responsible for providing events in chronological order.
-
-        Args:
-            aggregate_id: The identity for the reconstituted aggregate.
-            events: Stored domain events in chronological order.
-
-        Returns:
-            A fully reconstituted aggregate with version equal to the number
-            of events replayed.
-        """
-        instance = cls(aggregate_id)
-        for event in events:
-            instance.replay(event)
-        return instance
-
     @runtime_final
     def collect_events(self) -> list[Event[EventPayloadType]]:
         """Drain uncommitted events for the dispatcher.
@@ -259,6 +234,31 @@ class AggregateRoot[TId: Hashable, EventPayloadType](Entity[TId], metaclass=Fina
         """
         self._handle(event)
         self._version = self._version.increment()
+
+    @classmethod
+    def reconstitute(
+        cls,
+        aggregate_id: TId,
+        events: Sequence[Event[EventPayloadType]],
+    ) -> Self:
+        """Reconstitute an aggregate from a sequence of stored events.
+
+        Creates a new aggregate instance identified by *aggregate_id* and
+        replays each event via `replay` to restore its state. The
+        caller is responsible for providing events in chronological order.
+
+        Args:
+            aggregate_id: The identity for the reconstituted aggregate.
+            events: Stored domain events in chronological order.
+
+        Returns:
+            A fully reconstituted aggregate with version equal to the number
+            of events replayed.
+        """
+        instance = cls(aggregate_id)
+        for event in events:
+            instance.replay(event)
+        return instance
 
     @runtime_final
     def _validate_identity(self, aggregate_id: Hashable) -> None:

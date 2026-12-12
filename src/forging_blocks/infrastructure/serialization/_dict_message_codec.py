@@ -9,14 +9,6 @@ from forging_blocks.domain.messages import Message, MessageMetadata
 from ._message_codec import MessageCodec
 
 
-def _get_required(data: dict[str, object], key: str) -> object:
-    """Return ``data[key]`` or raise ``ValueError`` with a descriptive message."""
-    try:
-        return data[key]
-    except KeyError:
-        raise ValueError(f"Missing required key {key!r} in message metadata") from None
-
-
 class DictMessageCodec[M: Message[dict[str, object]]](MessageCodec[M, dict[str, object]]):
     """Codec that serializes messages to ``dict[str, object]``.
 
@@ -90,3 +82,11 @@ class DictMessageCodec[M: Message[dict[str, object]]](MessageCodec[M, dict[str, 
         )
 
         return message_type.from_payload_fields(payload, metadata)
+
+
+def _get_required(data: dict[str, object], key: str) -> object:
+    """Return ``data[key]`` or raise ``ValueError`` with a descriptive message."""
+    try:
+        return data[key]
+    except KeyError:
+        raise ValueError(f"Missing required key {key!r} in message metadata") from None

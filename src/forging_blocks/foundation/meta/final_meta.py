@@ -9,6 +9,39 @@ from collections.abc import Callable
 from typing import Any, cast
 
 
+class FinalMeta(type):
+    """Metaclass that enforces runtime immutability of methods marked as `@runtime_final`.
+
+    Any attempt to override a `@runtime_final` method in a subclass raises `TypeError`
+    at class creation time.
+
+    Example:
+        ```python
+        class Base(metaclass=FinalMeta):
+            @runtime_final
+            def process(self) -> str:
+                return "base"
+
+
+        # This raises TypeError at class definition time:
+        # class Child(Base):
+        #     def process(self) -> str:
+        #         return "child"
+        ```
+    """
+
+    def __new__(
+        mcls: type,
+        name: str,
+        bases: tuple[type, ...],
+        namespace: dict[str, Any],
+        **kwargs: Any,
+    ) -> type:
+        """Prevent overriding of runtime-final methods in subclasses."""
+        validate_no_runtime_final_override(name, bases, namespace)
+        return cast(type, type.__new__(mcls, name, bases, namespace, **kwargs))
+
+
 def _unwrap_descriptor(attr_value: object) -> object:
     """Unwrap ``classmethod`` / ``staticmethod`` to the underlying function."""
     try:
@@ -55,39 +88,6 @@ def validate_no_runtime_final_override(
             raise TypeError(
                 f"Cannot override runtime-final method '{method_name}' in subclass '{name}'."
             )
-
-
-class FinalMeta(type):
-    """Metaclass that enforces runtime immutability of methods marked as `@runtime_final`.
-
-    Any attempt to override a `@runtime_final` method in a subclass raises `TypeError`
-    at class creation time.
-
-    Example:
-        ```python
-        class Base(metaclass=FinalMeta):
-            @runtime_final
-            def process(self) -> str:
-                return "base"
-
-
-        # This raises TypeError at class definition time:
-        # class Child(Base):
-        #     def process(self) -> str:
-        #         return "child"
-        ```
-    """
-
-    def __new__(
-        mcls: type,
-        name: str,
-        bases: tuple[type, ...],
-        namespace: dict[str, Any],
-        **kwargs: Any,
-    ) -> type:
-        """Prevent overriding of runtime-final methods in subclasses."""
-        validate_no_runtime_final_override(name, bases, namespace)
-        return cast(type, type.__new__(mcls, name, bases, namespace, **kwargs))
 
 
 type AnyCallable = Callable[..., Any]

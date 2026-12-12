@@ -23,6 +23,26 @@ class FieldResolver:
     """
 
     @classmethod
+    def resolve(
+        cls,
+        class_: type[object],
+        fields: Sequence[str] | None = None,
+    ) -> list[str]:
+        """Resolve field names contributing to equality for a class."""
+        if fields is not None:
+            return list(fields)
+
+        resolved = cls._resolve_from_class(class_)
+        if resolved is not None:
+            return resolved
+
+        msg = (
+            f"Cannot determine eq fields for non-dataclass {class_.__name__}. "
+            f"Pass fields= explicitly, e.g. @auto_eq(fields=['x', 'y'])."
+        )
+        raise TypeError(msg)
+
+    @classmethod
     def _dataclass_fields(cls, class_: type[object]) -> list[str] | None:
         if dataclasses.is_dataclass(class_):
             return [f.name for f in dataclasses.fields(class_)]
@@ -43,26 +63,6 @@ class FieldResolver:
             return sorted(annotations)
 
         return None
-
-    @classmethod
-    def resolve(
-        cls,
-        class_: type[object],
-        fields: Sequence[str] | None = None,
-    ) -> list[str]:
-        """Resolve field names contributing to equality for a class."""
-        if fields is not None:
-            return list(fields)
-
-        resolved = cls._resolve_from_class(class_)
-        if resolved is not None:
-            return resolved
-
-        msg = (
-            f"Cannot determine eq fields for non-dataclass {class_.__name__}. "
-            f"Pass fields= explicitly, e.g. @auto_eq(fields=['x', 'y'])."
-        )
-        raise TypeError(msg)
 
     @classmethod
     def _collect_slots(cls, class_: type[object]) -> set[str]:

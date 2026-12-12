@@ -108,16 +108,8 @@ class Message[MessageRawType](ABC):
 
     @property
     @abstractmethod
-    def _payload(self) -> MessageRawType:
-        """Get the data carried by this message.
-
-        Subclasses must implement this property to provide their specific message
-        data. This makes the Message class truly abstract.
-
-        Returns:
-            The message payload.
-
-        """
+    def value(self) -> MessageRawType:
+        """Return the raw message payload as a single value."""
 
     @classmethod
     @abstractmethod
@@ -141,5 +133,13 @@ class Message[MessageRawType](ABC):
 
     @property
     @abstractmethod
-    def value(self) -> MessageRawType:
-        """Return the raw message payload as a single value."""
+    def _payload(self) -> MessageRawType:
+        """Get the data carried by this message.
+
+        Subclasses must implement this property to provide their specific message
+        data. This makes the Message class truly abstract.
+
+        Returns:
+            The message payload.
+
+        """
