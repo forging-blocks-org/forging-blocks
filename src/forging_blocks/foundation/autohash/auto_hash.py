@@ -119,12 +119,6 @@ class _AutoHashDecorator:
         type.__setattr__(class_, "__auto_hash_fields__", _field_names)
         return class_
 
-    @staticmethod
-    def _dataclass_field_names(class_: type[object]) -> list[str] | None:
-        if dataclasses.is_dataclass(class_):
-            return [f.name for f in dataclasses.fields(class_)]
-        return None
-
     def _resolve_from_class(self, class_: type[object]) -> list[str] | None:
         dc_fields = self._dataclass_field_names(class_)
         if dc_fields is not None:
@@ -203,6 +197,12 @@ class _AutoHashDecorator:
                     if not key.startswith("__"):
                         all_annotations.add(key)
         return all_annotations
+
+    @staticmethod
+    def _dataclass_field_names(class_: type[object]) -> list[str] | None:
+        if dataclasses.is_dataclass(class_):
+            return [f.name for f in dataclasses.fields(class_)]
+        return None
 
 
 @overload
