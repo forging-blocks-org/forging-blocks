@@ -6,8 +6,8 @@ description: >-
 
 outputs:
   python-version:
-    description: "Python version installed (e.g., 3.14.3)"
-    value: "3.14.3"
+    description: "Python version installed (e.g., 3.14)"
+    value: "3.14.11"
   poetry-installed:
     description: "Boolean: Poetry installation succeeded"
     value: "true"
@@ -18,7 +18,7 @@ runs:
     - name: Install Python
       uses: actions/setup-python@v6
       with:
-        python-version: "3.14.3"
+        python-version: "3.14.11"
 
     - name: Install Poetry
       shell: bash
