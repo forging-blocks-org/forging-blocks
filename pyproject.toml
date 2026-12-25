@@ -231,7 +231,7 @@ search-path = [
     "src",
     "scripts",
 ]
-python-version = "3.14.0"
+python-version = "3.14.11"
 infer-with-first-use = false
 
 [tool.pyrefly.errors]
