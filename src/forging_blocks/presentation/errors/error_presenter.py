@@ -109,7 +109,15 @@ class ErrorPresenter:
         detail = self._extract_detail(error)
         field = self._extract_field(error)
         code = type(error).__name__
-        return [ErrorMessageModel(title=title, detail=detail, field=field, code=code)]
+        return [
+            ErrorMessageModel(
+                title=title,
+                detail=detail,
+                field=field,
+                code=code,
+                error_types=self._error_type_names(error),
+            )
+        ]
 
     def _from_result_err(self, err: Err[object, object]) -> list[ErrorMessageModel]:
         """Convert a ``Result.Err`` by re-dispatching its wrapped error."""
@@ -153,6 +161,7 @@ class ErrorPresenter:
                 ErrorMessageModel(
                     title="No errors specified",
                     code=type(error).__name__,
+                    error_types=self._error_type_names(error),
                 )
             )
         return messages
@@ -173,6 +182,11 @@ class ErrorPresenter:
                     msg = replace(msg, field=parent_field)
                 messages.append(msg)
         return messages
+
+    @classmethod
+    def _error_type_names(cls, error: Error[object]) -> tuple[str, ...]:
+        """Return the names of the error's class and its ``Error`` base classes."""
+        return tuple(base.__name__ for base in type(error).__mro__ if issubclass(base, Error))
 
     @classmethod
     def _extract_detail(cls, error: Error[object]) -> str | None:

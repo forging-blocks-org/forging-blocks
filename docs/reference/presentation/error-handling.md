@@ -25,6 +25,9 @@ It handles framework `Error` objects, `Result.Err` values, plain exceptions, and
 - Generic aggregate/field errors → 422
 - Unknown → 500
 
+Your own subclasses get the status code of the closest base class in this list. A subclass
+of `ValidationError` maps to 400, and a subclass of `RuleViolationError` maps to 409.
+
 ## Error View Model
 
 `ErrorViewModel` holds an immutable tuple of `ErrorMessageModel` entries. Each message carries:
@@ -33,6 +36,7 @@ It handles framework `Error` objects, `Result.Err` values, plain exceptions, and
 - `field` — Optional field reference (e.g. `"username"`)
 - `code` — Optional machine-readable error code
 - `status_code` — Optional HTTP-like status code
+- `error_types` — Class names of a framework `Error` and its base classes, used to find the status code
 
 ## When to use
 
