@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from forging_blocks.presentation.errors.error_message_model import ErrorMessageModel
 from forging_blocks.presentation.errors.error_view_model import ErrorViewModel
 
 
@@ -14,6 +15,8 @@ class ErrorStatusCodeMapper:
         - ``RuleViolationError`` / ``RuleViolatedError``   → 409
         - ``CombinedErrors``/group                    → 422
         - anything else                               → 500
+
+    Subclasses get the status code of the closest base class in the mapping.
 
     Example:
         ```python
@@ -45,13 +48,11 @@ class ErrorStatusCodeMapper:
 
         """
         enriched = tuple(
-            replace(msg, status_code=self._status_code_for(msg.code)) for msg in view_model.messages
+            replace(msg, status_code=self._status_code_for(msg)) for msg in view_model.messages
         )
         return ErrorViewModel(messages=enriched)
 
-    def _status_code_for(self, code: str | None) -> int:
-        if code is None:
-            return 500
+    def _status_code_for(self, message: ErrorMessageModel) -> int:
         status_map: dict[str, int] = {
             "ValidationError": 400,
             "ValidationFailedError": 400,
@@ -63,4 +64,7 @@ class ErrorStatusCodeMapper:
             "CombinedErrors": 422,
             "FieldErrors": 422,
         }
-        return status_map.get(code, 500)
+        for name in (message.code or "", *message.error_types):
+            if name in status_map:
+                return status_map[name]
+        return 500

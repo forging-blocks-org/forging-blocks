@@ -20,6 +20,9 @@ class ErrorMessageModel:
         code: An optional machine-readable error code for lookups.
         status_code: An optional HTTP-like status code (e.g. 400, 422)
             assigned by an ``ErrorStatusCodeMapper``.
+        error_types: Class names of a framework ``Error``, from the error's
+            own class up to ``Error``. Lets ``ErrorStatusCodeMapper``
+            recognise subclasses of the errors it knows.
 
     Example:
         ```python
@@ -40,3 +43,4 @@ class ErrorMessageModel:
     field: str | None = None
     code: str | None = None
     status_code: int | None = None
+    error_types: tuple[str, ...] = ()
